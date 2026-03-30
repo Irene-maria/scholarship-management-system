@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Scholarship System</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: #f0f2f5;
+    padding: 20px;
+}
+
+.container {
+    max-width: 1000px;
+    margin: auto;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    margin-bottom: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px #ccc;
+}
+
+input, button, select {
+    padding: 8px;
+    margin: 5px;
+}
+
+button {
+    background: #36523b;
+    color: white;
+    border: none;
+    border-radius: 5px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 10px;
+    border: 1px solid #ddd;
+    text-align: center;
+}
+
+th {
+    background: #36523b;
+    color: white;
+}
+
+.delete-btn {
+    color: red;
+}
+
+.flash {
+    background: lightgreen;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 5px;
+}
+
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #36523b;
+    color: white;
+    padding: 15px 20px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+
+.nav-right {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.logout-btn {
+    background: darkred;
+    color: white;
+    padding: 8px 12px;
+    border-radius: 5px;
+    text-decoration: none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="navbar">
+    <h2>Scholarship System</h2>
+    <div class="nav-right">
+        <span>👤 {{ user }} ({{ role }})</span>
+        <a href="/logout" class="logout-btn">Logout</a>
+    </div>
+</div>
+
+<div class="container">
+
+<!-- FLASH -->
+{% for msg in get_flashed_messages() %}
+<div class="flash">{{ msg }}</div>
+{% endfor %}
+
+<!-- ADD STUDENT (ADMIN ONLY) -->
+{% if role == 'admin' %}
+<div class="card">
+<h2>Add Student</h2>
+<form action="/add_student" method="post">
+<input type="text" name="name" placeholder="Name">
+<input type="text" name="email" placeholder="Email">
+<input type="text" name="course" placeholder="Course">
+<input type="text" name="income" placeholder="Income">
+<button>Add</button>
+</form>
+</div>
+{% endif %}
+
+<!-- UPDATE (ADMIN ONLY) -->
+{% if role == 'admin' %}
+<div class="card">
+<h2>Update Student</h2>
+<form action="/update_student" method="post">
+<input type="text" name="id" placeholder="Student ID">
+<input type="text" name="name" placeholder="New Name">
+<button>Update</button>
+</form>
+</div>
+{% endif %}
+
+<!-- APPLY (ALL USERS) -->
+<div class="card">
+<h2>Apply Scholarship</h2>
+<form action="/apply" method="post">
+
+Student:
+<select name="student_id">
+{% for s in students %}
+<option value="{{ s[0] }}">{{ s[1] }}</option>
+{% endfor %}
+</select>
+
+Scholarship:
+<select name="scholarship_id">
+{% for sc in scholarships %}
+<option value="{{ sc[0] }}">{{ sc[1] }}</option>
+{% endfor %}
+</select>
+
+<button>Apply</button>
+</form>
+</div>
+
+<!-- STUDENTS -->
+<div class="card">
+<h2>Students</h2>
+<table>
+<tr>
+<th>No</th>
+<th>ID</th>
+<th>Name</th>
+<th>Email</th>
+<th>Course</th>
+<th>Income</th>
+<th>Action</th>
+</tr>
+
+{% for s in students %}
+<tr>
+<td>{{ loop.index }}</td>
+<td>{{ s[0] }}</td>
+<td>{{ s[1] }}</td>
+<td>{{ s[2] }}</td>
+<td>{{ s[3] }}</td>
+<td>{{ s[4] }}</td>
+
+<td>
+{% if role == 'admin' %}
+<a class="delete-btn" href="/delete_student/{{ s[0] }}">Delete</a>
+{% else %}
+-
+{% endif %}
+</td>
+
+</tr>
+{% endfor %}
+</table>
+</div>
+
+<!-- SCHOLARSHIPS -->
+<div class="card">
+<h2>Scholarships</h2>
+<table>
+<tr>
+<th>No</th>
+<th>ID</th>
+<th>Name</th>
+<th>Amount</th>
+<th>Eligibility</th>
+<th>Action</th>
+</tr>
+
+{% for sc in scholarships %}
+<tr>
+<td>{{ loop.index }}</td>
+<td>{{ sc[0] }}</td>
+<td>{{ sc[1] }}</td>
+<td>{{ sc[2] }}</td>
+<td>{{ sc[3] }}</td>
+
+<td>
+{% if role == 'admin' %}
+<a class="delete-btn" href="/delete_scholarship/{{ sc[0] }}">Delete</a>
+{% else %}
+-
+{% endif %}
+</td>
+
+</tr>
+{% endfor %}
+</table>
+</div>
+
+<!-- APPLICATIONS -->
+<div class="card">
+<h2>Applications</h2>
+<table>
+<tr>
+<th>No</th>
+<th>Student</th>
+<th>Scholarship</th>
+<th>Status</th>
+<th>Action</th>
+</tr>
+
+{% for a in applications %}
+<tr>
+<td>{{ loop.index }}</td>
+<td>{{ a[0] }}</td>
+<td>{{ a[1] }}</td>
+
+<td>
+{% if a[2] == 'Approved' %}
+<span style="color:green;">Approved</span>
+{% elif a[2] == 'Rejected' %}
+<span style="color:red;">Rejected</span>
+{% else %}
+<span style="color:orange;">Pending</span>
+{% endif %}
+</td>
+
+<td>
+{% if role == 'admin' %}
+<a href="/approve/{{ a[3] }}">Approve</a> |
+<a href="/reject/{{ a[3] }}">Reject</a> |
+<a href="/delete_application/{{ a[3] }}">Delete</a>
+{% else %}
+View Only
+{% endif %}
+</td>
+
+</tr>
+{% endfor %}
+</table>
+</div>
+
+</div>
+
+</body>
+</html>
